@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Travel Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink:    #1a1a2e;
+      --sand:   #f4ede4;
+      --clay:   #c96a3a;
+      --sage:   #4a7c6f;
+      --gold:   #d4a853;
+      --mist:   #e8dfd5;
+      --white:  #fff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--sand);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      background: var(--ink);
+      color: var(--white);
+      padding: 60px 24px 80px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 70% 60% at 50% 0%, #2a1a4a 0%, var(--ink) 100%);
+    }
+    .hero-globe {
+      position: absolute;
+      right: -80px; top: -80px;
+      width: 380px; height: 380px;
+      border-radius: 50%;
+      border: 1px solid rgba(212,168,83,.15);
+      box-shadow: 0 0 0 40px rgba(212,168,83,.04), 0 0 0 90px rgba(212,168,83,.02);
+      pointer-events: none;
+    }
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      letter-spacing: -.5px;
+      line-height: 1.1;
+      position: relative;
+    }
+    .hero h1 span { color: var(--gold); }
+    .hero p {
+      margin-top: 14px;
+      font-weight: 300;
+      font-size: 1.05rem;
+      opacity: .75;
+      position: relative;
+    }
+    .badge {
+      display: inline-block;
+      margin-bottom: 18px;
+      padding: 4px 14px;
+      border: 1px solid rgba(212,168,83,.4);
+      border-radius: 99px;
+      font-size: .72rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      position: relative;
+    }
+
+    /* ── CARD ── */
+    .card {
+      max-width: 680px;
+      margin: -44px auto 48px;
+      background: var(--white);
+      border-radius: 20px;
+      box-shadow: 0 24px 64px rgba(26,26,46,.14);
+      overflow: hidden;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* ── WIZARD STEPS ── */
+    .step { display: none; padding: 40px 44px 36px; }
+    .step.active { display: block; animation: slideIn .35s ease; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(24px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .step-label {
+      font-size: .7rem;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--clay);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .step h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.75rem;
+      margin-bottom: 8px;
+    }
+    .step .hint {
+      font-size: .88rem;
+      color: #888;
+      margin-bottom: 28px;
+    }
+
+    /* ── INPUT ── */
+    .field { margin-bottom: 20px; }
+    label { display: block; font-size: .8rem; font-weight: 500; margin-bottom: 7px; letter-spacing: .5px; }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 14px 18px;
+      border: 1.5px solid var(--mist);
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      background: var(--sand);
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+    }
+    input:focus { border-color: var(--clay); box-shadow: 0 0 0 3px rgba(201,106,58,.12); }
+
+    /* ── BUDGET CHIPS ── */
+    .chips { display: flex; gap: 10px; flex-wrap: wrap; }
+    .chip {
+      padding: 10px 22px;
+      border: 1.5px solid var(--mist);
+      border-radius: 99px;
+      cursor: pointer;
+      font-size: .88rem;
+      transition: all .2s;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--ink);
+    }
+    .chip:hover { border-color: var(--clay); color: var(--clay); }
+    .chip.selected {
+      background: var(--clay);
+      border-color: var(--clay);
+      color: var(--white);
+      font-weight: 500;
+    }
+
+    /* ── PROGRESS BAR ── */
+    .progress-bar-wrap {
+      height: 3px;
+      background: var(--mist);
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--clay);
+      transition: width .4s ease;
+    }
+
+    /* ── BUTTON ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 30px;
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all .2s;
+    }
+    .btn-primary { background: var(--clay); color: var(--white); }
+    .btn-primary:hover { background: #b8562c; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(201,106,58,.3); }
+    .btn-ghost { background: transparent; color: #888; }
+    .btn-ghost:hover { color: var(--ink); }
+    .btn-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+
+    /* ── LOADING PANEL ── */
+    #loading-panel {
+      display: none;
+      padding: 44px;
+    }
+    #loading-panel h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+    #loading-panel .sub { font-size: .88rem; color: #888; margin-bottom: 32px; }
+
+    .progress-steps { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+    .progress-steps li {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: .9rem;
+      color: #aaa;
+      transition: color .3s;
+    }
+    .progress-steps li.done  { color: var(--sage); }
+    .progress-steps li.active-step { color: var(--ink); font-weight: 500; }
+    .progress-steps li .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+      transition: transform .3s;
+    }
+    .progress-steps li.active-step .dot {
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); }
+      50%      { transform: scale(1.6); }
+    }
+
+    /* ── RESULT ── */
+    #result-panel {
+      display: none;
+      padding: 44px;
+    }
+    #result-panel h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+    }
+    #result-output {
+      white-space: pre-wrap;
+      font-family: 'DM Mono', 'Courier New', monospace;
+      font-size: .82rem;
+      line-height: 1.7;
+      background: var(--sand);
+      border-radius: 12px;
+      padding: 24px;
+      max-height: 560px;
+      overflow-y: auto;
+      border: 1px solid var(--mist);
+      color: #333;
+    }
+    .result-actions { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+
+    /* ── SCROLLBAR ── */
+    #result-output::-webkit-scrollbar { width: 5px; }
+    #result-output::-webkit-scrollbar-track { background: transparent; }
+    #result-output::-webkit-scrollbar-thumb { background: var(--mist); border-radius: 99px; }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 24px;
+      font-size: .78rem;
+      color: #aaa;
+    }
+    footer span { color: var(--clay); }
+  </style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-globe"></div>
+  <span class="badge">✦ Powered by AI Agents</span>
+  <h1>Your <span>Dream Trip</span>,<br>Planned in Minutes</h1>
+  <p>Multi-agent AI builds your complete itinerary — accommodation, food, tips & more.</p>
+</div>
+
+<!-- WIZARD CARD -->
+<div class="card">
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="prog" style="width: 33%"></div>
+  </div>
+
+  <!-- Step 1: Destination -->
+  <div class="step active" id="step-1">
+    <div class="step-label">Step 1 of 3</div>
+    <h2>Where are you headed? ✈️</h2>
+    <p class="hint">Enter the city or country you want to explore.</p>
+    <div class="field">
+      <label for="destination">Destination</label>
+      <input type="text" id="destination" placeholder="e.g. Manali, India" autocomplete="off" />
+    </div>
+    <div class="btn-row">
+      <span></span>
+      <button class="btn btn-primary" onclick="goStep(2)">Next →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Days -->
+  <div class="step" id="step-2">
+    <div class="step-label">Step 2 of 3</div>
+    <h2>How many days? 🗓️</h2>
+    <p class="hint">How long will your trip be?</p>
+    <div class="field">
+      <label for="days">Number of Days</label>
+      <input type="number" id="days" value="5" min="1" max="30" />
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goStep(3)">Next →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Budget -->
+  <div class="step" id="step-3">
+    <div class="step-label">Step 3 of 3</div>
+    <h2>What's your budget? 💰</h2>
+    <p class="hint">This helps the AI tailor accommodation, food, and activity suggestions.</p>
+    <div class="chips">
+      <button class="chip" onclick="selectBudget('budget', this)">🎒 Budget</button>
+      <button class="chip selected" onclick="selectBudget('mid-range', this)">⚖️ Mid-range</button>
+      <button class="chip" onclick="selectBudget('luxury', this)">🌟 Luxury</button>
+    </div>
+    <div class="btn-row" style="margin-top: 28px;">
+      <button class="btn btn-ghost" onclick="goStep(2)">← Back</button>
+      <button class="btn btn-primary" onclick="startPlanning()">🗺️ Plan My Trip</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading-panel">
+    <h2>Building your itinerary...</h2>
+    <p class="sub">Our AI agents are working hard. This may take a minute.</p>
+    <ul class="progress-steps" id="prog-steps">
+      <li id="ps-accommodation"><span class="dot"></span>🏨 Researching accommodation options</li>
+      <li id="ps-attractions"><span class="dot"></span>🗺️  Planning day-by-day attractions</li>
+      <li id="ps-food"><span class="dot"></span>🍜 Scouting local food & restaurants</li>
+      <li id="ps-tips"><span class="dot"></span>💡 Gathering travel tips & budget</li>
+      <li id="ps-assembling"><span class="dot"></span>✨ Assembling final plan</li>
+    </ul>
+  </div>
+
+  <!-- Result -->
+  <div id="result-panel">
+    <h2>Your Travel Plan is Ready 🎉</h2>
+    <div id="result-output"></div>
+    <div class="result-actions">
+      <button class="btn btn-primary" onclick="copyPlan()">📋 Copy Plan</button>
+      <button class="btn btn-ghost" onclick="resetWizard()">🔄 Plan Another Trip</button>
+    </div>
+  </div>
+</div>
+
+<footer>Built with <span>smolagents</span> · FastAPI · HuggingFace</footer>
+
+<script>
+  let selectedBudget = 'mid-range';
+
+  const STEP_IDS = ['accommodation', 'attractions', 'food', 'tips', 'assembling'];
+
+  function goStep(n) {
+    if (n === 2) {
+      const dest = document.getElementById('destination').value.trim();
+      if (!dest) { alert('Please enter a destination first!'); return; }
+    }
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById(`step-${n}`).classList.add('active');
+    document.getElementById('prog').style.width = (n / 3 * 100) + '%';
+  }
+
+  function selectBudget(val, el) {
+    selectedBudget = val;
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function showLoading() {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('loading-panel').style.display = 'block';
+    document.getElementById('prog').style.width = '100%';
+  }
+
+  function markStep(id, state) {
+    const el = document.getElementById(`ps-${id}`);
+    if (!el) return;
+    el.classList.remove('active-step', 'done');
+    if (state === 'active') el.classList.add('active-step');
+    if (state === 'done')   el.classList.add('done');
+  }
+
+  async function startPlanning() {
+    const destination = document.getElementById('destination').value.trim();
+    const days        = parseInt(document.getElementById('days').value) || 5;
+    const budget      = selectedBudget;
+
+    if (!destination) { alert('Please enter a destination!'); return; }
+
+    showLoading();
+
+    // Use SSE streaming endpoint
+    const res = await fetch('/plan-trip/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ destination, days, budget }),
+    });
+
+    const reader  = res.body.getReader();
+    const decoder = new TextDecoder();
+    let   buffer  = '';
+
+    // Track which progress step we're on
+    let stepIndex = 0;
+    if (STEP_IDS[0]) markStep(STEP_IDS[0], 'active');
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop(); // keep incomplete line
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try {
+          const event = JSON.parse(line.slice(6));
+
+          if (event.type === 'progress') {
+            if (stepIndex > 0) markStep(STEP_IDS[stepIndex - 1], 'done');
+            markStep(STEP_IDS[stepIndex], 'active');
+            stepIndex++;
+          }
+
+          if (event.type === 'result') {
+            // Mark remaining steps done
+            STEP_IDS.forEach(id => markStep(id, 'done'));
+            showResult(event.plan);
+          }
+
+          if (event.type === 'error') {
+            alert('Error: ' + event.message);
+            resetWizard();
+          }
+        } catch (e) { /* partial JSON, skip */ }
+      }
+    }
+  }
+
+  function showResult(plan) {
+    document.getElementById('loading-panel').style.display = 'none';
+    const panel = document.getElementById('result-panel');
+    panel.style.display = 'block';
+    document.getElementById('result-output').textContent = plan;
+  }
+
+  function copyPlan() {
+    const text = document.getElementById('result-output').textContent;
+    navigator.clipboard.writeText(text).then(() => alert('Plan copied to clipboard!'));
+  }
+
+  function resetWizard() {
+    document.getElementById('loading-panel').style.display = 'none';
+    document.getElementById('result-panel').style.display  = 'none';
+    document.getElementById('destination').value = '';
+    document.getElementById('days').value = '5';
+    selectedBudget = 'mid-range';
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.chip')[1].classList.add('selected');
+    STEP_IDS.forEach(id => {
+      const el = document.getElementById(`ps-${id}`);
+      if (el) el.classList.remove('active-step', 'done');
+    });
+    goStep(1);
+    document.getElementById('prog').style.width = '33%';
+  }
+
+  // Allow Enter key to advance steps
+  document.getElementById('destination').addEventListener('keydown', e => {
+    if (e.key === 'Enter') goStep(2);
+  });
+  document.getElementById('days').addEventListener('keydown', e => {
+    if (e.key === 'Enter') goStep(3);
+  });
+</script>
+</body>
+</html>
